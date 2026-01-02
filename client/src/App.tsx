@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import BrowseBooks from "@/pages/BrowseBooks";
 import NewReleases from "@/pages/NewReleases";
 import BestSellers from "@/pages/BestSellers";
+import BookDetails from "@/pages/BookDetails";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import { CartProvider } from "@/hooks/useCart";
 import { FiltersProvider } from "@/hooks/useFilters";
@@ -21,19 +22,20 @@ function Router() {
 
   return (
     <>
-      <NavBar 
-        onCartOpen={() => setIsCartOpen(true)} 
-        onMenuOpen={() => setIsNavOpen(true)} 
+      <NavBar
+        onCartOpen={() => setIsCartOpen(true)}
+        onMenuOpen={() => setIsNavOpen(true)}
       />
-      
+
       <MobileNav isOpen={isNavOpen} onClose={() => setIsNavOpen(false)} />
-      
+
       <ShoppingCart isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
-      
+
       <main className="container mx-auto px-4 py-6">
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/browse" component={BrowseBooks} />
+          <Route path="/book/:id" component={BookDetails} />
           <Route path="/new-releases" component={NewReleases} />
           <Route path="/best-sellers" component={BestSellers} />
           <Route path="/admin" component={AdminDashboard} />

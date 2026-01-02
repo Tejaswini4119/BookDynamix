@@ -1,4 +1,4 @@
-import { 
+import {
   InsertUser, User, InsertBook, Book, InsertOrder, Order,
   InsertOrderItem, OrderItem, InsertSale, Sale, InsertAnalytics, Analytics
 } from "@shared/schema";
@@ -8,7 +8,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  
+
   // Book Methods
   getBooks(): Promise<Book[]>;
   getBook(id: number): Promise<Book | undefined>;
@@ -16,21 +16,21 @@ export interface IStorage {
   createBook(book: InsertBook): Promise<Book>;
   updateBook(id: number, book: Partial<InsertBook>): Promise<Book | undefined>;
   deleteBook(id: number): Promise<boolean>;
-  
+
   // Order Methods
   getOrders(): Promise<Order[]>;
   getOrder(id: number): Promise<Order | undefined>;
   createOrder(order: InsertOrder): Promise<Order>;
-  
+
   // OrderItem Methods
   getOrderItemsByOrderId(orderId: number): Promise<OrderItem[]>;
   createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
-  
+
   // Sales Methods
   getSales(): Promise<Sale[]>;
   getSalesByBookId(bookId: number): Promise<Sale[]>;
   createSale(sale: InsertSale): Promise<Sale>;
-  
+
   // Analytics Methods
   getAnalytics(): Promise<Analytics[]>;
   getAnalyticsByBookId(bookId: number): Promise<Analytics | undefined>;
@@ -118,8 +118,8 @@ export class MemStorage implements IStorage {
 
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      filteredBooks = filteredBooks.filter(book => 
-        book.title.toLowerCase().includes(searchLower) || 
+      filteredBooks = filteredBooks.filter(book =>
+        book.title.toLowerCase().includes(searchLower) ||
         book.author.toLowerCase().includes(searchLower)
       );
     }
@@ -158,7 +158,22 @@ export class MemStorage implements IStorage {
   async createBook(book: InsertBook): Promise<Book> {
     const id = this.currentIds.book++;
     const createdAt = new Date();
-    const newBook: Book = { ...book, id, createdAt };
+    const newBook: Book = {
+      ...book,
+      id,
+      createdAt,
+      originalPrice: book.originalPrice ?? null,
+      costPrice: book.costPrice ?? 0,
+      publisherMinPrice: book.publisherMinPrice ?? 0,
+      amazonPrice: book.amazonPrice ?? 0,
+      walmartPrice: book.walmartPrice ?? 0,
+      competitorLastUpdated: book.competitorLastUpdated ?? null,
+      reviewCount: book.reviewCount ?? 0,
+      featured: book.featured ?? false,
+      newRelease: book.newRelease ?? false,
+      bestSeller: book.bestSeller ?? false,
+      rating: book.rating ?? 0
+    };
     this.books.set(id, newBook);
     return newBook;
   }
@@ -188,7 +203,13 @@ export class MemStorage implements IStorage {
   async createOrder(order: InsertOrder): Promise<Order> {
     const id = this.currentIds.order++;
     const createdAt = new Date();
-    const newOrder: Order = { ...order, id, createdAt };
+    const newOrder: Order = {
+      ...order,
+      id,
+      createdAt,
+      userId: order.userId ?? null,
+      status: order.status ?? "pending"
+    };
     this.orders.set(id, newOrder);
     return newOrder;
   }
@@ -204,7 +225,7 @@ export class MemStorage implements IStorage {
     const id = this.currentIds.orderItem++;
     const newOrderItem: OrderItem = { ...orderItem, id };
     this.orderItems.set(id, newOrderItem);
-    
+
     // Also create a sale record
     const book = await this.getBook(orderItem.bookId);
     if (book) {
@@ -214,7 +235,7 @@ export class MemStorage implements IStorage {
         totalAmount: orderItem.quantity * Number(orderItem.priceAtPurchase)
       });
     }
-    
+
     return newOrderItem;
   }
 
@@ -234,10 +255,10 @@ export class MemStorage implements IStorage {
     const date = new Date();
     const newSale: Sale = { ...sale, id, date };
     this.sales.set(id, newSale);
-    
+
     // Update analytics after a sale
     await this.updateAnalyticsAfterSale(sale.bookId);
-    
+
     return newSale;
   }
 
@@ -254,19 +275,25 @@ export class MemStorage implements IStorage {
 
   async createOrUpdateAnalytics(analyticsData: InsertAnalytics): Promise<Analytics> {
     const existing = await this.getAnalyticsByBookId(analyticsData.bookId);
-    
+
     if (existing) {
       const updatedAnalytics: Analytics = {
         ...existing,
         ...analyticsData,
-        lastUpdated: new Date()
+        lastUpdated: new Date(),
+        marketAverage: analyticsData.marketAverage ?? existing.marketAverage
       };
       this.analytics.set(existing.id, updatedAnalytics);
       return updatedAnalytics;
     } else {
       const id = this.currentIds.analytics++;
       const lastUpdated = new Date();
-      const newAnalytics: Analytics = { ...analyticsData, id, lastUpdated };
+      const newAnalytics: Analytics = {
+        ...analyticsData,
+        id,
+        lastUpdated,
+        marketAverage: analyticsData.marketAverage ?? null
+      };
       this.analytics.set(id, newAnalytics);
       return newAnalytics;
     }
@@ -279,19 +306,19 @@ export class MemStorage implements IStorage {
 
     const sales = await this.getSalesByBookId(bookId);
     const totalSales = sales.reduce((sum, sale) => sum + Number(sale.quantity), 0);
-    
+
     // Simple AI logic for demand and pricing
     let demandScore = Math.min(10, (totalSales / 5) + (Number(book.rating) / 2));
     let demandTrend = totalSales > 20 ? "rising" : totalSales > 10 ? "stable" : "falling";
-    
+
     // Pricing logic
     let priceMultiplier = 1.0;
     if (demandTrend === "rising") priceMultiplier = 1.1;
     if (demandTrend === "falling") priceMultiplier = 0.9;
-    
+
     const suggestedPrice = Number(book.price) * priceMultiplier;
     const marketAverage = Number(book.price) * (0.9 + Math.random() * 0.3); // simulated market average
-    
+
     await this.createOrUpdateAnalytics({
       bookId,
       demandScore,
@@ -519,22 +546,22 @@ export class MemStorage implements IStorage {
     // For each book, create initial analytics
     this.books.forEach(book => {
       const bookSales = Math.floor(Math.random() * 50); // Random sales between 0-50
-      
+
       const demandScore = Math.min(10, (bookSales / 5) + (Number(book.rating) / 2));
       let demandTrend: string;
-      
+
       if (demandScore > 7) demandTrend = "rising";
       else if (demandScore > 4) demandTrend = "stable";
       else demandTrend = "falling";
-      
+
       // Pricing logic
       let priceMultiplier = 1.0;
       if (demandTrend === "rising") priceMultiplier = 1.17;
       if (demandTrend === "falling") priceMultiplier = 0.83;
-      
+
       const suggestedPrice = Number(book.price) * priceMultiplier;
       const marketAverage = Number(book.price) * (0.9 + Math.random() * 0.3); // simulated market average
-      
+
       this.createOrUpdateAnalytics({
         bookId: book.id,
         demandScore,
@@ -542,14 +569,14 @@ export class MemStorage implements IStorage {
         marketAverage,
         demandTrend
       });
-      
+
       // Create some sample sales for each book
       for (let i = 0; i < bookSales; i++) {
         const quantity = Math.floor(Math.random() * 3) + 1;
         const totalAmount = quantity * Number(book.price);
         const date = new Date();
         date.setDate(date.getDate() - Math.floor(Math.random() * 30)); // Random date in the last 30 days
-        
+
         const id = this.currentIds.sale++;
         const sale: Sale = {
           id,
@@ -558,7 +585,7 @@ export class MemStorage implements IStorage {
           totalAmount,
           date
         };
-        
+
         this.sales.set(id, sale);
       }
     });

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, numeric, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, real, timestamp, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -38,10 +38,15 @@ export const books = pgTable("books", {
   author: text("author").notNull(),
   description: text("description").notNull(),
   coverImage: text("cover_image").notNull(),
-  price: numeric("price", { precision: 10, scale: 2 }).notNull(),
-  originalPrice: numeric("original_price", { precision: 10, scale: 2 }),
+  price: real("price").notNull(),
+  originalPrice: real("original_price"),
+  costPrice: real("cost_price").default(0),
+  publisherMinPrice: real("publisher_min_price").default(0),
+  amazonPrice: real("amazon_price").default(0),
+  walmartPrice: real("walmart_price").default(0),
+  competitorLastUpdated: timestamp("competitor_last_updated"),
   genre: genreEnum("genre").notNull(),
-  rating: numeric("rating", { precision: 3, scale: 1 }).default("0"),
+  rating: real("rating").default(0),
   reviewCount: integer("review_count").default(0),
   stockQuantity: integer("stock_quantity").notNull(),
   availability: availabilityEnum("availability").notNull(),
@@ -55,7 +60,7 @@ export const books = pgTable("books", {
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id),
-  totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
+  totalAmount: real("total_amount").notNull(),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -65,23 +70,23 @@ export const orderItems = pgTable("order_items", {
   orderId: integer("order_id").references(() => orders.id).notNull(),
   bookId: integer("book_id").references(() => books.id).notNull(),
   quantity: integer("quantity").notNull(),
-  priceAtPurchase: numeric("price_at_purchase", { precision: 10, scale: 2 }).notNull(),
+  priceAtPurchase: real("price_at_purchase").notNull(),
 });
 
 export const sales = pgTable("sales", {
   id: serial("id").primaryKey(),
   bookId: integer("book_id").references(() => books.id).notNull(),
   quantity: integer("quantity").notNull(),
-  totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
+  totalAmount: real("total_amount").notNull(),
   date: timestamp("date").defaultNow(),
 });
 
 export const analytics = pgTable("analytics", {
   id: serial("id").primaryKey(),
   bookId: integer("book_id").references(() => books.id).notNull(),
-  demandScore: numeric("demand_score", { precision: 5, scale: 2 }).notNull(),
-  suggestedPrice: numeric("suggested_price", { precision: 10, scale: 2 }).notNull(),
-  marketAverage: numeric("market_average", { precision: 10, scale: 2 }),
+  demandScore: real("demand_score").notNull(),
+  suggestedPrice: real("suggested_price").notNull(),
+  marketAverage: real("market_average"),
   demandTrend: text("demand_trend").notNull(),
   lastUpdated: timestamp("last_updated").defaultNow(),
 });
@@ -91,7 +96,9 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
-export const insertBookSchema = createInsertSchema(books).omit({
+export const insertBookSchema = createInsertSchema(books, {
+  publishedDate: z.coerce.date()
+}).omit({
   id: true,
   createdAt: true
 });

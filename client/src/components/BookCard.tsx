@@ -1,4 +1,5 @@
 import { Book } from "@shared/schema";
+import { Link } from "wouter";
 import { StarRating } from "./ui/star-rating";
 import { PriceDisplay } from "./ui/price-display";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ interface BookCardProps {
 
 export default function BookCard({ book }: BookCardProps) {
   const { addToCart } = useCart();
-  
+
   const getAvailabilityBadge = () => {
     switch (book.availability) {
       case "in-stock":
@@ -40,34 +41,38 @@ export default function BookCard({ book }: BookCardProps) {
 
   return (
     <div className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
-      <div className="relative">
-        <img 
-          src={book.coverImage} 
-          alt={`${book.title} cover`} 
-          className="w-full h-56 object-cover object-center"
-        />
-        <div className="absolute top-2 right-2">
-          {getAvailabilityBadge()}
+      <Link href={`/book/${book.id}`}>
+        <div className="relative cursor-pointer">
+          <img
+            src={book.coverImage}
+            alt={`${book.title} cover`}
+            className="w-full h-56 object-cover object-center"
+          />
+          <div className="absolute top-2 right-2">
+            {getAvailabilityBadge()}
+          </div>
         </div>
-      </div>
-      
+      </Link>
+
       <div className="p-4">
-        <h3 className="font-serif font-bold text-lg mb-1 line-clamp-2">{book.title}</h3>
+        <Link href={`/book/${book.id}`}>
+          <h3 className="font-serif font-bold text-lg mb-1 line-clamp-2 cursor-pointer hover:text-primary transition-colors">{book.title}</h3>
+        </Link>
         <p className="text-muted-foreground text-sm mb-2">by {book.author}</p>
-        
-        <StarRating 
-          rating={Number(book.rating)} 
-          reviewCount={book.reviewCount} 
+
+        <StarRating
+          rating={Number(book.rating)}
+          reviewCount={book.reviewCount}
           className="mb-3"
         />
-        
+
         <div className="flex justify-between items-center">
-          <PriceDisplay 
-            price={Number(book.price)} 
+          <PriceDisplay
+            price={Number(book.price)}
             originalPrice={book.originalPrice ? Number(book.originalPrice) : undefined}
           />
-          
-          <Button 
+
+          <Button
             size="icon"
             className="bg-primary hover:bg-primary/90 text-white rounded-full"
             onClick={handleAddToCart}
