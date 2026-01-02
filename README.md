@@ -1,6 +1,6 @@
 # BookDynamix
 
-BookDynamix is a modern, full-stack online book store application built with React, TypeScript, and Express. It features a responsive UI, real-time analytics for admins, and a seamless shopping experience for users. Additionally, it leverages a Python-based ML service for intelligent pricing analysis.
+BookDynamix is a modern, online bookstore market price analysis system built with React, TypeScript, and Express. It features a responsive UI, real-time analytics for admins. Additionally, it leverages a Python-based ML service for intelligent pricing analysis.
 
 ## Features
 
@@ -17,7 +17,7 @@ BookDynamix is a modern, full-stack online book store application built with Rea
 
 -   **Frontend:** React, TypeScript, Tailwind CSS, Shadcn UI, Wouter (Routing), TanStack Query.
 -   **Backend:** Node.js, Express.
--   **ML Service:** Python, FastAPI (or relevant framework), Scikit-learn/Pandas.
+-   **ML Service:** Python, FastAPI, Scikit-learn/Pandas.
 -   **Database:** PostgreSQL with Drizzle ORM.
 -   **Testing:** Jest, Supertest.
 
